@@ -1,7 +1,9 @@
 class ABC {
   static audioContext: AudioContext;
-  static gainNode: GainNode;
   static osc: OscillatorNode;
+  static oscGain: GainNode;
+  static met: OscillatorNode;
+  static metGain: GainNode;
 
   static osc_lookup = new Map(
     Object.entries({
@@ -31,14 +33,20 @@ class ABC {
   static setup() {
     if (typeof this.audioContext === "undefined") {
       this.audioContext = new AudioContext();
-      this.gainNode = new GainNode(this.audioContext);
       this.osc = new OscillatorNode(this.audioContext, {
         type: "sine",
       });
-      this.gainNode.gain.value = 0;
-      this.gainNode.connect(this.audioContext.destination);
-      this.osc.connect(this.gainNode);
+      this.oscGain = new GainNode(this.audioContext);
+      this.oscGain.gain.value = 0;
+      this.oscGain.connect(this.audioContext.destination);
+      this.osc.connect(this.oscGain);
       this.osc.start();
+      this.met = new OscillatorNode(this.audioContext, { type: "sine" });
+      this.metGain = new GainNode(this.audioContext);
+      this.metGain.gain.value = 0;
+      this.metGain.connect(this.audioContext.destination);
+      this.met.connect(this.metGain);
+      this.met.start();
     }
   }
   static async play(ch: string) {
@@ -51,9 +59,9 @@ class ABC {
       const currentTime = this.audioContext.currentTime;
       setTimeout(() => resolve(), 1000 * duration);
       this.osc.frequency.setValueAtTime(frequency, currentTime);
-      this.gainNode.gain.cancelScheduledValues(currentTime);
-      this.gainNode.gain.setValueAtTime(0.5, currentTime);
-      this.gainNode.gain.setValueAtTime(0, currentTime + duration);
+      this.oscGain.gain.cancelScheduledValues(currentTime);
+      this.oscGain.gain.setValueAtTime(0.5, currentTime);
+      this.oscGain.gain.setValueAtTime(0, currentTime + duration);
     });
   }
 
@@ -85,7 +93,7 @@ export default function execute() {
       });
     },
     stop: () => {
-      ABC.gainNode?.disconnect();
+      ABC.oscGain?.disconnect();
       ABC.audioContext?.close();
     },
   };

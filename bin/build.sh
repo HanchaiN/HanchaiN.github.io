@@ -1,11 +1,14 @@
 #!/usr/bin/sh -e
 
+TEMPLATE_DIR_NAME='_templates'
+GLOBAL_CONFIG_NAME='.saait.cfg'
+
 ROOT_DIR="${ROOT_DIR:-./pages}"
 REL_DIR="${REL_DIR:-.}"
 PAGE_DIR="${ROOT_DIR}/${REL_DIR}"
 OUT_DIR="${OUT_DIR:-./dist}"
-GLOBAL_CONFIG="${GLOBAL_CONFIG:-${PAGE_DIR}/.saait.cfg}"
-TEMPLATE_DIR="${TEMPLATE_DIR:-${PAGE_DIR}/_templates}"
+GLOBAL_CONFIG="${GLOBAL_CONFIG:-${PAGE_DIR}/${GLOBAL_CONFIG_NAME}}"
+TEMPLATE_DIR="${TEMPLATE_DIR:-${PAGE_DIR}/${TEMPLATE_DIR_NAME}}"
 SMU_BIN="${SMU_BIN:-./external/smu/smu}"
 SAAIT_BIN="${SAAIT_BIN:-./external/saait/saait}"
 
@@ -14,6 +17,7 @@ echo "Process ${PAGE_DIR} -> ${TMP_DIR} -> ${OUT_DIR}"
 
 { cd "${ROOT_DIR}" && find "$REL_DIR" -depth -type f -name '.saait.cfg' -print ;} | tac | while read -r file; do
     path="$(dirname "$file")"
+    if [[ "${path}" == *"${TEMPLATE_DIR_NAME}"* ]]; then continue; fi
     mkdir -p "${TMP_DIR}/${path}"
     [ -f "${TMP_DIR}/${path}/.locked" ] && continue
     [ "$path" = "$REL_DIR" ] && continue
@@ -27,6 +31,7 @@ done
 { cd "${ROOT_DIR}" && find "$REL_DIR" -type f -name '*.cfg' -print ;} | while read -r file; do
     [ "$(basename "$file")" = '.saait.cfg' ] && continue
     path="$(dirname "$file")"
+    if [[ "${path}" == *"${TEMPLATE_DIR_NAME}"* ]]; then continue; fi
     mkdir -p "${TMP_DIR}/${path}" "${OUT_DIR}/${path}"
     if [ -f "${TMP_DIR}/${path}/.locked" ]; then
         cp "${ROOT_DIR}/$file" "${TMP_DIR}/$file"
